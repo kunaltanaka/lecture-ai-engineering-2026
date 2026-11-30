@@ -5,6 +5,7 @@
 """
 
 import json
+import random
 from functools import cache
 from pathlib import Path
 
@@ -79,6 +80,26 @@ def get_lecture_summary(lecture: int) -> str:
         available = sorted(p.stem for p in (DATA_DIR / "lectures").glob("*.md"))
         return f"第{lecture}回の要点はまだありません。用意されている回: {', '.join(available)}"
     return path.read_text(encoding="utf-8")
+
+
+def make_quiz(lecture: int) -> str:
+    """指定した回（1始まりの整数）の用語から確認問題を1問作り、問題と答えを返す。
+
+    「第2回の確認問題を出して」「第3回のクイズを1問」のように、出題を頼まれたときに使う。
+    lecture には回の番号だけを入れる。用語集にない回を指定すると、指定できる回の一覧を返す。
+    """
+    terms = load_glossary()
+    available = sorted({t["lecture"] for t in terms})
+    if lecture not in available:
+        return (
+            f"第{lecture}回の用語はありません。lecture には次のいずれかを指定してください: "
+            f"{', '.join(str(n) for n in available)}"
+        )
+    entry = random.choice([t for t in terms if t["lecture"] == lecture])
+    return json.dumps(
+        {"question": f"「{entry['term']}」の意味は？", "answer": entry["definition"]},
+        ensure_ascii=False,
+    )
 
 
 def search_materials(query: str) -> str:
